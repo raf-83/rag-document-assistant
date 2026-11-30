@@ -86,7 +86,7 @@ The regression coverage for approval and denial is in `scripts/tests/confirmatio
 2. confirms local Secret files are not tracked;
 3. runs `git diff --check` for unstaged and staged changes;
 4. scans tracked and untracked source filenames for common credential formats without printing matches;
-5. runs `backend/mvnw.cmd -B verify` for unit and integration tests;
+5. runs `backend/mvnw.cmd -f pom.xml -B verify` for unit and integration tests;
 6. installs frontend dependencies in a temporary copy, then runs lint, typecheck, and build;
 7. validates Compose with non-secret placeholder values;
 8. renders `infra/k8s` with `kubectl kustomize`;

@@ -60,6 +60,8 @@ try {
     $composePath = Join-Path $testRoot 'compose.yaml'
     Copy-Item (Join-Path $repositoryRoot 'compose.yaml') $composePath
 
+    Copy-Item (Join-Path $repositoryRoot 'compose.worker.yaml') $testRoot
+
     # This file must never be read by the validator.
     Set-Content -LiteralPath (Join-Path $testRoot '.env') `
         -Value "BROKEN='unterminated" -Encoding utf8

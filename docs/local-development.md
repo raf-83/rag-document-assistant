@@ -142,30 +142,30 @@ From `backend`:
 
 ```powershell
 # Unit tests
-.\mvnw.cmd test
+.\mvnw.cmd -f ../pom.xml test
 
 # Integration tests only
-.\mvnw.cmd -DskipUnitTests=true verify
+.\mvnw.cmd -f ../pom.xml -DskipUnitTests=true verify
 
 # Full backend verification
-.\mvnw.cmd verify
+.\mvnw.cmd -f ../pom.xml verify
 
-.\mvnw.cmd spring-boot:run
+java -jar target/backend-0.0.1-SNAPSHOT.jar
 ```
 
 On Unix-like systems:
 
 ```bash
 # Unit tests
-./mvnw test
+./mvnw -f ../pom.xml test
 
 # Integration tests only
-./mvnw -DskipUnitTests=true verify
+./mvnw -f ../pom.xml -DskipUnitTests=true verify
 
 # Full backend verification
-./mvnw verify
+./mvnw -f ../pom.xml verify
 
-./mvnw spring-boot:run
+java -jar target/backend-0.0.1-SNAPSHOT.jar
 ```
 
 The API listens on `http://localhost:8080`. Check it with:

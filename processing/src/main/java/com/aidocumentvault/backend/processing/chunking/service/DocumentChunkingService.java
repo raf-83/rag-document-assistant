@@ -4,5 +4,5 @@ import java.util.UUID;
 
 public interface DocumentChunkingService {
 
-    void chunkDocumentContent(UUID documentId, UUID documentContentId, UUID userId);
+    boolean chunkDocumentContent(UUID documentId, UUID documentContentId, UUID userId);
 }

@@ -294,7 +294,7 @@ function Invoke-Validation {
     Write-Step "Running full backend verification"
     Push-Location (Join-Path $script:RepositoryRoot "backend")
     try {
-        Invoke-Checked -FilePath ".\mvnw.cmd" -Arguments @("-B", "verify") -FailureMessage "Backend verification failed"
+        Invoke-Checked -FilePath ".\mvnw.cmd" -Arguments @("-B", "-f", "../pom.xml", "verify") -FailureMessage "Backend verification failed"
     }
     finally {
         Pop-Location
@@ -1212,13 +1212,21 @@ function Test-PublicImage {
     }
 }
 
+function Get-ReleaseComponents {
+    # Releases cut before the extraction contain only the two original images.
+    $components = @("backend", "frontend")
+    $ref = "v$Version"
+    git rev-parse --verify --quiet "refs/tags/$ref" | Out-Null
+    if ($LASTEXITCODE -ne 0) { $ref = "HEAD" }
+    $workerPom = git ls-tree --name-only $ref -- worker/pom.xml
+    if ($workerPom) { $components += "worker" }
+    return $components
+}
+
 function Assert-ReleaseImagesArePublic {
     param([switch]$WaitForPublic)
 
-    $images = @(
-        "ghcr.io/raf-83/rag-document-assistant-backend:$Version",
-        "ghcr.io/raf-83/rag-document-assistant-frontend:$Version"
-    )
+    $images = @(Get-ReleaseComponents | ForEach-Object { "ghcr.io/raf-83/rag-document-assistant-${_}:$Version" })
 
     do {
         $unavailable = @()
@@ -1244,7 +1252,7 @@ function Assert-ReleaseImagesArePublic {
             -Details @(
                 "Registry repository: ghcr.io/raf-83/rag-document-assistant",
                 "Version: $Version",
-                "Images: backend and frontend"
+                "Images: backend, worker and frontend"
             )
     } while ($true)
 }
@@ -1266,7 +1274,7 @@ function Invoke-Release {
 
     if ($null -eq $existingRelease) {
         Confirm-Action `
-            -Operation "Create GitHub release v$Version and its tag. The tag triggers publication of both multi-platform images to GHCR." `
+            -Operation "Create GitHub release v$Version and its tag. The tag triggers publication of the multi-platform images to GHCR." `
             -Details @(
                 "Repository: $($repository.nameWithOwner)",
                 "Branch: main",
@@ -1294,7 +1302,7 @@ function Invoke-Release {
     Assert-ReleaseImagesArePublic -WaitForPublic
 
     Write-Step "Verifying image provenance attestations"
-    foreach ($component in @("backend", "frontend")) {
+    foreach ($component in (Get-ReleaseComponents)) {
         $image = "oci://ghcr.io/raf-83/rag-document-assistant-${component}:$Version"
         Invoke-Checked -FilePath $script:GitHubCli -Arguments @(
             "attestation", "verify", $image,
@@ -1359,6 +1367,12 @@ function Invoke-Deploy {
         "--context=$context", "apply", "-k", (Join-Path $script:RepositoryRoot "infra/k8s"), "--namespace=$Namespace"
     ) -FailureMessage "Kubernetes deployment failed"
 
+    foreach ($component in (Get-ReleaseComponents)) {
+        Invoke-Checked -FilePath "kubectl" -Arguments @(
+            "--context=$context", "--namespace=$Namespace", "set", "image", "deployment/$component",
+            "$component=ghcr.io/raf-83/rag-document-assistant-${component}:$Version"
+        ) -FailureMessage "Could not select the release image for $component"
+    }
     Invoke-Verify -Context $context
 }
 

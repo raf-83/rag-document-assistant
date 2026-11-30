@@ -52,10 +52,10 @@ Maven builds and tests the backend. The checked-in wrapper pins Maven 3.9.14 and
 The standard full backend validation command is:
 
 ```bash
-./mvnw verify
+./mvnw -f ../pom.xml verify
 ```
 
-On Windows, use `.\mvnw.cmd verify`. `test` runs only unit tests; use
+On Windows, use `.\mvnw.cmd -f ../pom.xml verify`. `test` runs only unit tests; use
 `-DskipUnitTests=true verify` to run only integration tests.
 
 ## Data and retrieval

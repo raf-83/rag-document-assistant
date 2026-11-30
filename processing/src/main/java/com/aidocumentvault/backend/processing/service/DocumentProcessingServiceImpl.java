@@ -7,10 +7,12 @@ import com.aidocumentvault.backend.processing.exception.UnsupportedExtractionTyp
 import com.aidocumentvault.backend.processing.extractor.TextExtractor;
 import com.aidocumentvault.backend.processing.sanitizer.TextSanitizer;
 import com.aidocumentvault.backend.storage.entity.StoredFile;
-import com.aidocumentvault.backend.storage.service.StorageService;
+import com.aidocumentvault.backend.storage.service.StoragePaths;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.UUID;
+import java.util.Optional;
+import com.aidocumentvault.backend.document.entity.DocumentContent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -21,17 +23,14 @@ import org.springframework.stereotype.Service;
 public class DocumentProcessingServiceImpl implements DocumentProcessingService {
 
     private final DocumentRepository documentRepository;
-    private final StorageService storageService;
+    private final StoragePaths storagePaths;
     private final List<TextExtractor> textExtractors;
     private final TextSanitizer textSanitizer;
     private final DocumentProcessingStatusService statusService;
     private final DocumentContentCompletionServiceImpl contentCompletionService;
 
     @Override
-    public void processDocument(UUID documentId, UUID userId) {
-
-
-
+    public Optional<DocumentContent> processDocument(UUID documentId, UUID userId) {
 
         try {
 
@@ -44,13 +43,13 @@ public class DocumentProcessingServiceImpl implements DocumentProcessingService 
 
             TextExtractor extractor = findExtractor(storedFile);
 
-            Path filePath = storageService.resolvePathForProcessing(storedFile.getStorageKey());
+            Path filePath = storagePaths.resolve(storedFile.getStorageKey());
 
             TextExtractionResult extractionResult = extractor.extract(filePath);
 
             String sanitizedText = textSanitizer.sanitize(extractionResult.text());
 
-            contentCompletionService.completeContentProcessing(documentId, userId, sanitizedText, extractionResult );
+            DocumentContent content = contentCompletionService.completeContentProcessing(documentId, userId, sanitizedText, extractionResult );
 
             log.info(
                     "DOCUMENT_PROCESSING_SUCCESS documentId={} userId={} extractionMethod={}",
@@ -58,6 +57,7 @@ public class DocumentProcessingServiceImpl implements DocumentProcessingService 
                     userId,
                     extractionResult.extractionMethod()
             );
+            return Optional.ofNullable(content);
         } catch (Exception exception) {
             statusService.markAsFailed(documentId);
 
@@ -67,6 +67,7 @@ public class DocumentProcessingServiceImpl implements DocumentProcessingService 
                     userId,
                     exception.getClass().getSimpleName()
             );
+            return Optional.empty();
         }
     }
 

@@ -1,6 +1,5 @@
 package com.aidocumentvault.backend.storage.service;
 
-import com.aidocumentvault.backend.config.properties.StorageProperties;
 import com.aidocumentvault.backend.storage.dto.StoredFileDownload;
 import com.aidocumentvault.backend.storage.dto.StoredFileStorageResult;
 import com.aidocumentvault.backend.storage.entity.StorageProvider;
@@ -29,7 +28,7 @@ public class LocalStorageService implements StorageService {
 
     private static final String DOCUMENTS_DIRECTORY = "documents";
 
-    private final StorageProperties storageProperties;
+    private final StoragePaths paths;
 
     private final FileValidationService fileValidationService;
 
@@ -42,7 +41,7 @@ public class LocalStorageService implements StorageService {
         String storedFileName = UUID.randomUUID() + "." + fileExtension;
         String storageKey = DOCUMENTS_DIRECTORY + "/" + storedFileName;
 
-        Path targetPath = resolveTargetPath(storageKey);
+        Path targetPath = paths.resolve(storageKey);
 
         try {
             Files.createDirectories(targetPath.getParent());
@@ -71,7 +70,7 @@ public class LocalStorageService implements StorageService {
         String mimeType,
         Long sizeInBytes
     ) {
-        Path filePath = resolveTargetPath(storageKey);
+        Path filePath = paths.resolve(storageKey);
 
         if (!Files.exists(filePath) || !Files.isRegularFile(filePath)) {
             throw new FileNotFoundInStorageException("File not found in storage");
@@ -97,7 +96,7 @@ public class LocalStorageService implements StorageService {
 
     @Override
     public Path resolvePathForProcessing(String storageKey) {
-        return resolveTargetPath(storageKey);
+        return paths.resolve(storageKey);
     }
 
     private String requireOriginalFileName(MultipartFile file) {
@@ -120,16 +119,7 @@ public class LocalStorageService implements StorageService {
         return originalFileName.substring(dotIndex + 1).toLowerCase(Locale.ROOT);
     }
 
-    private Path resolveTargetPath(String storageKey) {
-        Path basePath = Path.of(storageProperties.local().basePath()).toAbsolutePath().normalize();
-        Path targetPath = basePath.resolve(storageKey).normalize();
 
-        if (!targetPath.startsWith(basePath)) {
-            throw new FileStorageException("Invalid storage path");
-        }
-
-        return targetPath;
-    }
 
     private String copyFileAndCalculateChecksum(MultipartFile file, Path targetPath) {
         try {

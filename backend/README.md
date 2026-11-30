@@ -17,39 +17,39 @@ Java 25 and Spring Boot 4 backend for authentication, document ingestion, Postgr
 The Maven Wrapper pins Maven 3.9.14. Run unit tests without Docker:
 
 ```powershell
-.\mvnw.cmd test
+.\mvnw.cmd -f ../pom.xml test
 ```
 
 Docker is required for the PostgreSQL/pgvector integration tests. Run only
 integration tests, without repeating unit tests:
 
 ```powershell
-.\mvnw.cmd -DskipUnitTests=true verify
+.\mvnw.cmd -f ../pom.xml -DskipUnitTests=true verify
 ```
 
 Run the full backend verification with unit and integration tests:
 
 ```powershell
-.\mvnw.cmd verify
+.\mvnw.cmd -f ../pom.xml verify
 ```
 
 On Linux:
 
 ```bash
 # Unit tests
-./mvnw test
+./mvnw -f ../pom.xml test
 
 # Integration tests only
-./mvnw -DskipUnitTests=true verify
+./mvnw -f ../pom.xml -DskipUnitTests=true verify
 
 # Full backend verification
-./mvnw verify
+./mvnw -f ../pom.xml verify
 ```
 
 Run the application after supplying the database, security, AI, storage, OCR, chunking, and retrieval configuration described in [Local development](../docs/local-development.md):
 
 ```powershell
-.\mvnw.cmd spring-boot:run
+java -jar target/backend-0.0.1-SNAPSHOT.jar
 ```
 
 Flyway owns the database schema, while Hibernate validates it at startup.
