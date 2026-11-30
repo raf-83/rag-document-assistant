@@ -48,9 +48,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @Testcontainers
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @ContextConfiguration(
-    classes = DocumentProcessingJobRepositoryIntegrationTest.JpaTestConfiguration.class
+    classes = DocumentProcessingJobRepositoryIT.JpaTestConfiguration.class
 )
-class DocumentProcessingJobRepositoryIntegrationTest {
+class DocumentProcessingJobRepositoryIT {
 
     private static final String INSERT_JOB_SQL = """
         INSERT INTO document_processing_jobs (
