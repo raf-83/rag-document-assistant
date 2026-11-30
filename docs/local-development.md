@@ -141,14 +141,30 @@ Use the platform-correct `tessdata` path. The container image uses `/usr/share/t
 From `backend`:
 
 ```powershell
-.mvnw.cmd test
-.mvnw.cmd spring-boot:run
+# Unit tests
+.\mvnw.cmd test
+
+# Integration tests only
+.\mvnw.cmd -DskipUnitTests=true verify
+
+# Full backend verification
+.\mvnw.cmd verify
+
+.\mvnw.cmd spring-boot:run
 ```
 
 On Unix-like systems:
 
 ```bash
+# Unit tests
 ./mvnw test
+
+# Integration tests only
+./mvnw -DskipUnitTests=true verify
+
+# Full backend verification
+./mvnw verify
+
 ./mvnw spring-boot:run
 ```
 
@@ -158,7 +174,9 @@ The API listens on `http://localhost:8080`. Check it with:
 curl http://localhost:8080/api/health
 ```
 
-Some integration tests use Testcontainers, so keep Docker running while executing the full backend suite.
+Integration tests use Testcontainers with PostgreSQL/pgvector and real Flyway
+migrations, so keep Docker running for the integration-only and full verification
+commands. Unit tests do not require Docker.
 
 ## Frontend from source
 

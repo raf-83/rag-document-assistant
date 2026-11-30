@@ -291,10 +291,10 @@ function Invoke-Validation {
 
     Invoke-SecretPatternCheck
 
-    Write-Step "Running backend tests"
+    Write-Step "Running full backend verification"
     Push-Location (Join-Path $script:RepositoryRoot "backend")
     try {
-        Invoke-Checked -FilePath ".\mvnw.cmd" -Arguments @("-B", "test") -FailureMessage "Backend tests failed"
+        Invoke-Checked -FilePath ".\mvnw.cmd" -Arguments @("-B", "verify") -FailureMessage "Backend verification failed"
     }
     finally {
         Pop-Location

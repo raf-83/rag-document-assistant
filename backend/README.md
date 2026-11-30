@@ -14,10 +14,36 @@ Java 25 and Spring Boot 4 backend for authentication, document ingestion, Postgr
 
 ## Build
 
-The Maven Wrapper pins Maven 3.9.14. Java 25 and Docker are required for the full test suite:
+The Maven Wrapper pins Maven 3.9.14. Run unit tests without Docker:
 
 ```powershell
 .\mvnw.cmd test
+```
+
+Docker is required for the PostgreSQL/pgvector integration tests. Run only
+integration tests, without repeating unit tests:
+
+```powershell
+.\mvnw.cmd -DskipUnitTests=true verify
+```
+
+Run the full backend verification with unit and integration tests:
+
+```powershell
+.\mvnw.cmd verify
+```
+
+On Linux:
+
+```bash
+# Unit tests
+./mvnw test
+
+# Integration tests only
+./mvnw -DskipUnitTests=true verify
+
+# Full backend verification
+./mvnw verify
 ```
 
 Run the application after supplying the database, security, AI, storage, OCR, chunking, and retrieval configuration described in [Local development](../docs/local-development.md):

@@ -86,7 +86,7 @@ The regression coverage for approval and denial is in `scripts/tests/confirmatio
 2. confirms local Secret files are not tracked;
 3. runs `git diff --check` for unstaged and staged changes;
 4. scans tracked and untracked source filenames for common credential formats without printing matches;
-5. runs `backend/mvnw.cmd -B test`;
+5. runs `backend/mvnw.cmd -B verify` for unit and integration tests;
 6. installs frontend dependencies in a temporary copy, then runs lint, typecheck, and build;
 7. validates Compose with non-secret placeholder values;
 8. renders `infra/k8s` with `kubectl kustomize`;
@@ -213,7 +213,7 @@ the final success message is:
 
 `All Compose validation regression tests passed.`
 
-Backend CI runs both backend tests and Compose validation for Pull Requests
-to main and pushes to main. Both jobs must succeed for the workflow to
-succeed. Local regression success does not replace checking the actual
-GitHub Actions run.
+Backend CI runs separate `Backend unit tests`, `Backend integration tests`,
+and `Validate Docker Compose` jobs for Pull Requests to main and pushes to
+main. All three jobs must succeed for the workflow to succeed. Local regression
+success does not replace checking the actual GitHub Actions run.

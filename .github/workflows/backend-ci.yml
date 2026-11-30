@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   unit-tests:
-    name: Run backend unit tests
+    name: Backend unit tests
     runs-on: ubuntu-latest
 
     defaults:
@@ -38,6 +38,51 @@ jobs:
 
       - name: Run unit tests
         run: ./mvnw -B test
+
+      - name: Upload Surefire reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-surefire-reports
+          path: backend/target/surefire-reports/
+          if-no-files-found: warn
+
+  integration-tests:
+    name: Backend integration tests
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+
+      - name: Make Maven Wrapper executable
+        run: chmod +x ./mvnw
+
+      - name: Verify Docker availability
+        run: docker info
+
+      - name: Run integration tests
+        run: ./mvnw -B -DskipUnitTests=true verify
+
+      - name: Upload Failsafe reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-failsafe-reports
+          path: backend/target/failsafe-reports/
+          if-no-files-found: warn
 
   compose-validation:
     name: Validate Docker Compose

@@ -49,13 +49,14 @@ Flyway applies ordered schema changes from `backend/src/main/resources/db/migrat
 
 Maven builds and tests the backend. The checked-in wrapper pins Maven 3.9.14 and wrapper version 3.3.4, so contributors do not need a separately installed Maven distribution.
 
-The standard validation command is:
+The standard full backend validation command is:
 
 ```bash
-./mvnw test
+./mvnw verify
 ```
 
-On Windows, use `mvnw.cmd test`.
+On Windows, use `.\mvnw.cmd verify`. `test` runs only unit tests; use
+`-DskipUnitTests=true verify` to run only integration tests.
 
 ## Data and retrieval
 
@@ -174,7 +175,10 @@ This distinction is intentional: documentation does not claim frontend test cove
 
 ### GitHub Actions
 
-`.github/workflows/backend-ci.yml` runs backend tests for pull requests and pushes to `main`, and supports manual dispatch.
+`.github/workflows/backend-ci.yml` runs separate backend unit-test and
+integration-test jobs for pull requests and pushes to `main`, and supports
+manual dispatch. Surefire and Failsafe reports are uploaded as artifacts even
+when a test job fails.
 
 `.github/workflows/container-images.yml` validates backend and frontend container builds on relevant pull requests. On relevant pushes to `main` or version tags, it can publish multi-architecture `linux/amd64` and `linux/arm64` images.
 

@@ -65,9 +65,10 @@ publisher confirms, manual ACK, retry and DLQ are planned follow-up work.
 Run from the backend directory with Docker available:
 
 ```powershell
-.\mvnw.cmd test
+.\mvnw.cmd -DskipUnitTests=true verify
 ```
 
-Integration tests execute the actual Flyway migrations against a temporary
-PostgreSQL database with pgvector. They verify persistence, constraints,
-status updates and document deletion through both JDBC and the repository.
+`DocumentProcessingJobRepositoryIT` executes the actual Flyway migrations
+against a temporary PostgreSQL database with pgvector. It verifies persistence,
+constraints, status updates and document deletion through both JDBC and the
+repository. Use `.\mvnw.cmd verify` to run both unit and integration tests.
