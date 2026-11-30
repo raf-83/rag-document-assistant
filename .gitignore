@@ -8,7 +8,7 @@ Thumbs.db
 *.iml
 
 # Java / Maven
-backend/target/
+**/target/
 backend/logs/
 *.class
 

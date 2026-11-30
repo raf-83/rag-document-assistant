@@ -1,6 +1,7 @@
 name: Backend CI
 
 'on':
+  workflow_call:
   workflow_dispatch:
   push:
     branches:
@@ -31,20 +32,20 @@ jobs:
           distribution: temurin
           java-version: '25'
           cache: maven
-          cache-dependency-path: backend/pom.xml
+          cache-dependency-path: "**/pom.xml"
 
       - name: Make Maven Wrapper executable
         run: chmod +x ./mvnw
 
       - name: Run unit tests
-        run: ./mvnw -B test
+        run: ./mvnw -B -f ../pom.xml test
 
       - name: Upload Surefire reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: backend-surefire-reports
-          path: backend/target/surefire-reports/
+          path: "*/target/surefire-reports/"
           if-no-files-found: warn
 
   integration-tests:
@@ -65,7 +66,7 @@ jobs:
           distribution: temurin
           java-version: '25'
           cache: maven
-          cache-dependency-path: backend/pom.xml
+          cache-dependency-path: "**/pom.xml"
 
       - name: Make Maven Wrapper executable
         run: chmod +x ./mvnw
@@ -74,14 +75,14 @@ jobs:
         run: docker info
 
       - name: Run integration tests
-        run: ./mvnw -B -DskipUnitTests=true verify
+        run: ./mvnw -B -f ../pom.xml -DskipUnitTests=true verify
 
       - name: Upload Failsafe reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: backend-failsafe-reports
-          path: backend/target/failsafe-reports/
+          path: "*/target/failsafe-reports/"
           if-no-files-found: warn
 
   compose-validation:

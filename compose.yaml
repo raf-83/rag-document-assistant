@@ -41,8 +41,8 @@ services:
 
   backend:
     build:
-      context: ./backend
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: backend/Dockerfile
 
     depends_on:
       postgres:
@@ -73,6 +73,15 @@ services:
       - type: bind
         source: ${STORAGE_DIR:?STORAGE_DIR is required}
         target: /data/documents
+
+  worker:
+    extends:
+      file: compose.worker.yaml
+      service: worker
+    profiles: [worker]
+    depends_on:
+      postgres:
+        condition: service_healthy
 
   frontend:
     build:

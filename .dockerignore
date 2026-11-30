@@ -1,0 +1,11 @@
+**
+!pom.xml
+!backend/
+!worker/
+!processing/
+!*/pom.xml
+!*/src/
+!*/src/main/
+!*/src/main/**
+**/application-local.*
+**/.env*

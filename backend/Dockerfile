@@ -1,15 +1,12 @@
 FROM maven:3.9-eclipse-temurin-25 AS build
-
 WORKDIR /workspace
-
 COPY pom.xml .
-
-RUN mvn -B dependency:go-offline
-
-COPY src ./src
-
-RUN mvn -B -DskipTests package
-
+COPY processing/pom.xml processing/
+COPY backend/pom.xml backend/
+COPY worker/pom.xml worker/
+COPY processing/src/main processing/src/main
+COPY backend/src/main backend/src/main
+RUN --mount=type=cache,target=/root/.m2 mvn -B -pl backend -am -Dmaven.test.skip=true package
 
 FROM eclipse-temurin:25-jre-noble
 
@@ -25,7 +22,7 @@ RUN groupadd --gid 10001 app \
 
 WORKDIR /app
 
-COPY --chown=app:app --from=build /workspace/target/backend-0.0.1-SNAPSHOT.jar app.jar
+COPY --chown=app:app --from=build /workspace/backend/target/backend-0.0.1-SNAPSHOT.jar app.jar
 
 ENV APP_OCR_TESSERACT_DATA_PATH=/usr/share/tesseract-ocr/5/tessdata
 

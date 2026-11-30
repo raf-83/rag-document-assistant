@@ -26,7 +26,7 @@ public class DocumentChunkingServiceImpl implements DocumentChunkingService {
     private final ApplicationEventPublisher applicationEventPublisher;
 
     @Override
-    public void chunkDocumentContent(UUID documentId, UUID documentContentId, UUID userId) {
+    public boolean chunkDocumentContent(UUID documentId, UUID documentContentId, UUID userId) {
         log.info(
             "DOCUMENT_CHUNKING_STARTED documentId={}, documentContentId={}, userId={}",
             documentId,
@@ -75,6 +75,7 @@ public class DocumentChunkingServiceImpl implements DocumentChunkingService {
                 userId,
                 savedChunkCount
             );
+            return true;
         } catch (Exception exception) {
             documentProcessingStatusService.markAsFailed(documentId);
 
@@ -86,6 +87,7 @@ public class DocumentChunkingServiceImpl implements DocumentChunkingService {
                 exception.getClass().getSimpleName(),
                 exception
             );
+            return false;
         }
     }
 

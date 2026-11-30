@@ -9,6 +9,7 @@ resources:
   - backend-storage-pvc.yaml
   - backend-deployment.yaml
   - backend-service.yaml
+  - worker-deployment.yaml
   - frontend-configmap.yaml
   - frontend-deployment.yaml
   - frontend-service.yaml

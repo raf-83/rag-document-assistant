@@ -1,5 +1,7 @@
 # Local Kubernetes deployment
 
+The optional worker Deployment starts with zero replicas. See [worker operations](../../docs/document-worker.md) for image selection, storage and scaling.
+
 The manifests in this directory run RAG Document Assistant `v0.1.0` in a local Kubernetes cluster. They use public, versioned images from GitHub Container Registry:
 
 - `ghcr.io/raf-83/rag-document-assistant-backend:0.1.0`;

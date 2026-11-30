@@ -4,7 +4,7 @@ import java.util.UUID;
 
 public interface EmbeddingGenerationService {
 
-    void generateEmbeddingsForDocumentContent(
+    boolean generateEmbeddingsForDocumentContent(
         UUID documentId,
         UUID documentContentId,
         UUID userId

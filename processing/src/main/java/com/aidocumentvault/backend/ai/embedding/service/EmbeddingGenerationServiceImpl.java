@@ -29,7 +29,7 @@ public class EmbeddingGenerationServiceImpl implements EmbeddingGenerationServic
     private final DocumentChunkEmbeddingPersistenceService embeddingPersistenceService;
 
     @Override
-    public void generateEmbeddingsForDocumentContent(
+    public boolean generateEmbeddingsForDocumentContent(
         UUID documentId,
         UUID documentContentId,
         UUID userId
@@ -58,7 +58,7 @@ public class EmbeddingGenerationServiceImpl implements EmbeddingGenerationServic
                 documentContentId,
                 userId
             );
-            return;
+            return true;
         }
 
         List<List<DocumentChunk>> batches = partition(
@@ -93,6 +93,7 @@ public class EmbeddingGenerationServiceImpl implements EmbeddingGenerationServic
             successfulBatches,
             failedBatches
         );
+        return failedBatches == 0;
     }
 
     private boolean processBatch(

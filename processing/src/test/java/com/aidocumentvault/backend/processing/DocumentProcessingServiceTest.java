@@ -10,7 +10,7 @@ import com.aidocumentvault.backend.processing.service.DocumentContentCompletionS
 import com.aidocumentvault.backend.processing.service.DocumentProcessingServiceImpl;
 import com.aidocumentvault.backend.processing.service.DocumentProcessingStatusService;
 import com.aidocumentvault.backend.storage.entity.StoredFile;
-import com.aidocumentvault.backend.storage.service.StorageService;
+import com.aidocumentvault.backend.storage.service.StoragePaths;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -36,7 +36,7 @@ public class DocumentProcessingServiceTest {
     private DocumentProcessingStatusService statusService;
 
     @Mock
-    private StorageService storageService;
+    private StoragePaths storagePaths;
 
     @Mock
     private TextExtractor textExtractor;
@@ -53,7 +53,7 @@ public class DocumentProcessingServiceTest {
     void setUp() {
         documentProcessingService = new DocumentProcessingServiceImpl(
             documentRepository,
-            storageService,
+            storagePaths,
             List.of(textExtractor),
             textSanitizer,
             statusService,
@@ -89,7 +89,7 @@ public class DocumentProcessingServiceTest {
 
         when(storedFile.getStorageKey()).thenReturn("documents/test-file.pdf");
 
-        when(storageService.resolvePathForProcessing("documents/test-file.pdf"))
+        when(storagePaths.resolve("documents/test-file.pdf"))
             .thenReturn(filePath);
 
         when(textExtractor.extract(filePath))
@@ -108,7 +108,7 @@ public class DocumentProcessingServiceTest {
             statusService,
             documentRepository,
             textExtractor,
-            storageService,
+            storagePaths,
             textSanitizer,
             contentCompletionService
         );
@@ -119,7 +119,7 @@ public class DocumentProcessingServiceTest {
 
         inOrder.verify(textExtractor).supports(storedFile);
 
-        inOrder.verify(storageService).resolvePathForProcessing("documents/test-file.pdf");
+        inOrder.verify(storagePaths).resolve("documents/test-file.pdf");
 
         inOrder.verify(textExtractor).extract(filePath);
 
@@ -156,7 +156,7 @@ public class DocumentProcessingServiceTest {
         verify(statusService, never()).markAsTextProcessing(documentId);
 
         verifyNoInteractions(textExtractor);
-        verifyNoInteractions(storageService);
+        verifyNoInteractions(storagePaths);
         verifyNoInteractions(textSanitizer);
         verifyNoInteractions(contentCompletionService);
     }
@@ -194,7 +194,7 @@ public class DocumentProcessingServiceTest {
 
         verify(textExtractor, never()).extract(any(Path.class));
 
-        verifyNoInteractions(storageService);
+        verifyNoInteractions(storagePaths);
         verifyNoInteractions(textSanitizer);
         verifyNoInteractions(contentCompletionService);
 
@@ -222,7 +222,7 @@ public class DocumentProcessingServiceTest {
 
         when(storedFile.getStorageKey()).thenReturn("documents/test-file.pdf");
 
-        when(storageService.resolvePathForProcessing("documents/test-file.pdf")).thenThrow(new IllegalStateException("resolve failed"));
+        when(storagePaths.resolve("documents/test-file.pdf")).thenThrow(new IllegalStateException("resolve failed"));
 
         // when
         documentProcessingService.processDocument(documentId, userId);
@@ -232,13 +232,13 @@ public class DocumentProcessingServiceTest {
             documentRepository,
             statusService,
             textExtractor,
-            storageService
+            storagePaths
         );
 
         inOrder.verify(documentRepository).findWithStoredFileByIdAndOwnerId(documentId, userId);
         inOrder.verify(statusService).markAsTextProcessing(documentId);
         inOrder.verify(textExtractor).supports(storedFile);
-        inOrder.verify(storageService).resolvePathForProcessing("documents/test-file.pdf");
+        inOrder.verify(storagePaths).resolve("documents/test-file.pdf");
         inOrder.verify(statusService).markAsFailed(documentId);
 
         verify(textExtractor, never()).extract(any(Path.class));
@@ -269,7 +269,7 @@ public class DocumentProcessingServiceTest {
 
         when(storedFile.getStorageKey()).thenReturn("documents/test-file.pdf");
 
-        when(storageService.resolvePathForProcessing("documents/test-file.pdf")).thenReturn(filePath);
+        when(storagePaths.resolve("documents/test-file.pdf")).thenReturn(filePath);
 
         when(textExtractor.extract(filePath)).thenThrow(new IllegalStateException("extract failed"));
 
@@ -281,13 +281,13 @@ public class DocumentProcessingServiceTest {
             documentRepository,
             statusService,
             textExtractor,
-            storageService
+            storagePaths
         );
 
         inOrder.verify(documentRepository).findWithStoredFileByIdAndOwnerId(documentId, userId);
         inOrder.verify(statusService).markAsTextProcessing(documentId);
         inOrder.verify(textExtractor).supports(storedFile);
-        inOrder.verify(storageService).resolvePathForProcessing("documents/test-file.pdf");
+        inOrder.verify(storagePaths).resolve("documents/test-file.pdf");
         inOrder.verify(textExtractor).extract(filePath);
         inOrder.verify(statusService).markAsFailed(documentId);
 
@@ -324,7 +324,7 @@ public class DocumentProcessingServiceTest {
 
         when(storedFile.getStorageKey()).thenReturn("documents/test-file.pdf");
 
-        when(storageService.resolvePathForProcessing("documents/test-file.pdf")).thenReturn(filePath);
+        when(storagePaths.resolve("documents/test-file.pdf")).thenReturn(filePath);
 
         when(textExtractor.extract(filePath)).thenReturn(extractionResult);
 
@@ -338,14 +338,14 @@ public class DocumentProcessingServiceTest {
             documentRepository,
             statusService,
             textExtractor,
-            storageService,
+            storagePaths,
             textSanitizer
         );
 
         inOrder.verify(documentRepository).findWithStoredFileByIdAndOwnerId(documentId, userId);
         inOrder.verify(statusService).markAsTextProcessing(documentId);
         inOrder.verify(textExtractor).supports(storedFile);
-        inOrder.verify(storageService).resolvePathForProcessing("documents/test-file.pdf");
+        inOrder.verify(storagePaths).resolve("documents/test-file.pdf");
         inOrder.verify(textExtractor).extract(filePath);
         inOrder.verify(textSanitizer).sanitize("extractedText");
         inOrder.verify(statusService).markAsFailed(documentId);
@@ -383,7 +383,7 @@ public class DocumentProcessingServiceTest {
 
         when(storedFile.getStorageKey()).thenReturn("documents/test-file.pdf");
 
-        when(storageService.resolvePathForProcessing("documents/test-file.pdf"))
+        when(storagePaths.resolve("documents/test-file.pdf"))
             .thenReturn(filePath);
 
         when(textExtractor.extract(filePath))
@@ -410,7 +410,7 @@ public class DocumentProcessingServiceTest {
             statusService,
             documentRepository,
             textExtractor,
-            storageService,
+            storagePaths,
             textSanitizer,
             contentCompletionService
         );
@@ -421,7 +421,7 @@ public class DocumentProcessingServiceTest {
 
         inOrder.verify(textExtractor).supports(storedFile);
 
-        inOrder.verify(storageService).resolvePathForProcessing("documents/test-file.pdf");
+        inOrder.verify(storagePaths).resolve("documents/test-file.pdf");
 
         inOrder.verify(textExtractor).extract(filePath);
 

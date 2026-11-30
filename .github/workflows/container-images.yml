@@ -6,6 +6,11 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/container-images.yml"
+      - ".github/workflows/backend-ci.yml"
+      - ".dockerignore"
+      - "pom.xml"
+      - "processing/**"
+      - "worker/**"
       - "backend/**"
       - "frontend/**"
   push:
@@ -14,6 +19,11 @@ on:
       - "v[0-9]+.[0-9]+.[0-9]+"
     paths:
       - ".github/workflows/container-images.yml"
+      - ".github/workflows/backend-ci.yml"
+      - ".dockerignore"
+      - "pom.xml"
+      - "processing/**"
+      - "worker/**"
       - "backend/**"
       - "frontend/**"
 
@@ -25,6 +35,10 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  verify:
+    if: github.event_name == 'push'
+    uses: ./.github/workflows/backend-ci.yml
+
   validate:
     if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
     name: Validate ${{ matrix.component }} image
@@ -34,8 +48,11 @@ jobs:
       matrix:
         include:
           - component: backend
-            context: ./backend
+            context: .
             dockerfile: ./backend/Dockerfile
+          - component: worker
+            context: .
+            dockerfile: ./worker/Dockerfile
           - component: frontend
             context: ./frontend
             dockerfile: ./frontend/Dockerfile
@@ -57,6 +74,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=${{ matrix.component }}
 
   publish:
+    needs: verify
     if: github.event_name == 'push'
     name: Publish ${{ matrix.component }} image
     runs-on: ubuntu-latest
@@ -70,8 +88,11 @@ jobs:
       matrix:
         include:
           - component: backend
-            context: ./backend
+            context: .
             dockerfile: ./backend/Dockerfile
+          - component: worker
+            context: .
+            dockerfile: ./worker/Dockerfile
           - component: frontend
             context: ./frontend
             dockerfile: ./frontend/Dockerfile

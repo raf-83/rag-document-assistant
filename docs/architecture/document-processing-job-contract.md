@@ -44,9 +44,7 @@ Deleting a document also deletes its jobs through ON DELETE CASCADE.
 Repeated delivery with the same jobId identifies the same job.
 An intentional new processing run uses a new jobId.
 
-The current entity validates transitions in memory. Atomic worker claims,
-recovery after interruption and duplicate delivery handling require
-additional implementation.
+The worker locks the requested row while validating identifiers and starting the job. A second invocation on a non-PENDING job fails before extraction. Recovery after interruption and delivery policy are future work. See [worker operations](../document-worker.md).
 
 ## Implementation status
 
@@ -65,10 +63,10 @@ publisher confirms, manual ACK, retry and DLQ are planned follow-up work.
 Run from the backend directory with Docker available:
 
 ```powershell
-.\mvnw.cmd -DskipUnitTests=true verify
+.\mvnw.cmd -f ../pom.xml -DskipUnitTests=true verify
 ```
 
 `DocumentProcessingJobRepositoryIT` executes the actual Flyway migrations
 against a temporary PostgreSQL database with pgvector. It verifies persistence,
 constraints, status updates and document deletion through both JDBC and the
-repository. Use `.\mvnw.cmd verify` to run both unit and integration tests.
+repository. Use `.\mvnw.cmd -f ../pom.xml verify` to run both unit and integration tests.

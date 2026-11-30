@@ -1,6 +1,8 @@
 # RAG Document Assistant
 
-RAG Document Assistant is a portfolio application for securely uploading documents, extracting and indexing their content, finding relevant passages with hybrid retrieval, and asking document-grounded questions. The project is implemented as a Spring Boot modular monolith with a Next.js web client and runs locally with Docker Compose or Kubernetes.
+[Backend and worker build, deployment and processing contract](docs/document-worker.md)
+
+RAG Document Assistant is a portfolio application for securely uploading documents, extracting and indexing their content, finding relevant passages with hybrid retrieval, and asking document-grounded questions. The project is implemented as a Spring Boot backend, an optional processing worker and a Next.js web client and runs locally with Docker Compose or Kubernetes.
 
 Release: [v0.1.0](https://github.com/raf-83/rag-document-assistant/releases/tag/v0.1.0)
 
@@ -78,7 +80,7 @@ This is a portfolio deployment, not a claim of production hardening or high avai
 
 ## Tests and CI/CD
 
-Backend tests use JUnit, Spring Security test support, and Testcontainers. Frontend quality gates run ESLint, TypeScript checking, and a production build. GitHub Actions validates backend changes and container builds; pushes to `main` and version tags can publish multi-architecture backend and frontend images to GHCR. Release creation and deployment remain distinct, explicitly confirmed workflow stages. Kubernetes deployment targets a local cluster and is not public hosting.
+Backend tests use JUnit, Spring Security test support, and Testcontainers. Frontend quality gates run ESLint, TypeScript checking, and a production build. GitHub Actions validates backend changes and container builds; pushes to `main` and version tags can publish multi-architecture backend, worker and frontend images to GHCR. Release creation and deployment remain distinct, explicitly confirmed workflow stages. Kubernetes deployment targets a local cluster and is not public hosting.
 
 ## Quick start with Docker Compose
 
