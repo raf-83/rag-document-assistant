@@ -48,6 +48,9 @@ OPENAI_API_KEY=<your-openai-api-key>
 JWT_SECRET=<base64-encoded-random-secret>
 CONFIG_DIR=<absolute-path-to-an-external-config-directory>
 STORAGE_DIR=<absolute-path-to-an-external-document-storage-directory>
+RABBITMQ_USER_DV=<rabbitmq-username>
+RABBITMQ_PASSWORD_DV=<strong-rabbitmq-password>
+RABBITMQ_CLUSTER_COOKIE=<random-cluster-cookie>
 ```
 
 `JWT_SECRET` must decode from Base64. One way to generate 32 random bytes is:
@@ -379,6 +382,9 @@ Peer discovery is configured in:
 `infra/rabbitmq/cluster.conf`.
 
 ### Environment variables
+The default username and password initialize a new broker
+database. Changing these variables does not update
+existing user credentials.
 
 Configure the following variables in the local `.env` file:
 
@@ -395,6 +401,8 @@ For an existing installation, preserve the original cookie.
 Never commit real credentials or secrets.
 
 ### Initial startup
+Use sequential startup only for initial cluster setup.
+For an existing cluster, follow the cluster restart procedure.
 
 ```powershell
 docker compose config --quiet
