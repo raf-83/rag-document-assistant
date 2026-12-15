@@ -13,6 +13,7 @@ $variableNames = @(
     'JWT_SECRET',
     'RABBITMQ_USER_DV',
     'RABBITMQ_PASSWORD_DV',
+    'RABBITMQ_CLUSTER_COOKIE',
     'CONFIG_DIR',
     'STORAGE_DIR',
     'COMPOSE_FILE',
