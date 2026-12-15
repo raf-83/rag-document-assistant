@@ -363,79 +363,90 @@ Changing the Kubernetes Secret does not change the password already stored for t
 
 ## Local RabbitMQ
 
-RabbitMQ runs as a separate Docker Compose service. The backend does not
-publish processing jobs to it yet.
+RabbitMQ runs as a three-node Docker Compose cluster.
 
-### Configuration on Windows
+### Cluster configuration
 
-Provide `RABBITMQ_USER_DV` and `RABBITMQ_PASSWORD_DV` through environment
-variables or an ignored root `.env` file. Never commit real credentials.
+| Node | AMQP port | Management port | Volume |
+| --- | --- | --- | --- |
+| rabbitmq | 5672 | 15672 | rabbitmq_data |
+| rabbitmq2 | 5673 | 15673 | rabbitmq2_data |
+| rabbitmq3 | 5674 | 15674 | rabbitmq3_data |
 
-If these variables are saved in the Windows user environment, load them
-into the current PowerShell session:
+All published ports are bound to the host loopback interface.
 
-```powershell
-$env:RABBITMQ_USER_DV = [Environment]::GetEnvironmentVariable('RABBITMQ_USER_DV', 'User')
-$env:RABBITMQ_PASSWORD_DV = [Environment]::GetEnvironmentVariable('RABBITMQ_PASSWORD_DV', 'User')
+Peer discovery is configured in:
+`infra/rabbitmq/cluster.conf`.
+
+### Environment variables
+
+Configure the following variables in the local `.env` file:
+
+```dotenv
+RABBITMQ_USER_DV=
+RABBITMQ_PASSWORD_DV=
+RABBITMQ_CLUSTER_COOKIE=
 ```
 
-For a workstation that already uses the application's `_DV` variables,
-map the existing secrets to the names expected by Compose:
+All three nodes must use the same Erlang Cookie.
+For a new installation, generate a random cookie.
+For an existing installation, preserve the original cookie.
 
-```powershell
-$env:DB_PASSWORD = $env:DB_PASSWORD_DV
-$env:JWT_SECRET = $env:JWT_SECRET_DV
-$env:OPENAI_API_KEY = $env:OPENAI_API_KEY_DV
-```
+Never commit real credentials or secrets.
 
-Set `CONFIG_DIR` to the existing external Spring configuration directory
-and `STORAGE_DIR` to the document storage directory. For example:
-
-```powershell
-$env:CONFIG_DIR = 'C:/ai-document-vault-config'
-$env:STORAGE_DIR = 'C:/Projekty/ai-document-vault-storage'
-```
-
-These assignments apply only to the current PowerShell session.
-
-### Start and inspect
-
-Start Docker Desktop before running these commands from the repository root:
+### Initial startup
 
 ```powershell
 docker compose config --quiet
 docker compose up -d --wait rabbitmq
-docker compose ps rabbitmq
-docker compose logs --tail 50 rabbitmq
+docker compose up -d --wait rabbitmq2
+docker compose up -d --wait rabbitmq3
 ```
 
-`config --quiet` validates configuration without printing resolved secrets.
-The service should become `healthy`. Its healthcheck verifies that the
-RabbitMQ application is running; it does not test authentication or message
-delivery. An unhealthy status alone does not restart the container.
-
-Open http://localhost:15672 and sign in with the configured credentials.
-Port 5672 serves AMQP connections; port 15672 serves the management UI.
-Both published ports are bound to the host loopback interface.
-
-### Persistence check
-
-In the management UI, create a Classic queue named
-`adv-11.persistence-check` with Durability set to Durable and Auto delete
-set to No. Recreate the container:
+### Cluster status
 
 ```powershell
-docker compose up -d --force-recreate --wait rabbitmq
+docker compose exec rabbitmq rabbitmqctl cluster_status
 ```
 
-Refresh the queue list and verify that the queue still exists.
-This checks persistence of the queue definition, not message persistence.
+All three nodes should be running without alarms
+or network partitions.
 
-The `rabbitmq_data` named volume stores broker data outside the container.
-Do not remove the volume or run `docker compose down --volumes` unless
-you intend to delete local data, including the PostgreSQL volume.
+### Management UI
 
-The default user and password initialize a new broker database. Changing
-the environment variables does not update an existing user's password.
+- http://localhost:15672
+- http://localhost:15673
+- http://localhost:15674
 
-A single broker with a persistent volume does not provide high availability.
+### Cluster restart
+
+```powershell
+docker compose stop rabbitmq rabbitmq2 rabbitmq3
+docker compose up -d --wait rabbitmq rabbitmq2 rabbitmq3
+```
+
+Persistent volumes preserve broker data.
+
+Do not use `docker compose down --volumes`
+unless intentional data deletion is required.
+
+### Verified scenarios
+
+- Three-node Quorum Queue replication.
+- Three-node Stream replication.
+- Automatic leader and writer failover.
+- Message publishing during single-node failure.
+- Replica synchronization after node recovery.
+- Repeated Stream consumption after ACK.
+- Message persistence after cluster restart.
+
+### Limitations
+
+All three nodes run on the same physical host.
+
+The cluster tolerates a single-node failure for
+Quorum Queues and Streams with three replicas,
+but does not protect against physical host failure.
+
+Backend and worker integration, application topology
+and Stream retention policies are outside ADV-16.

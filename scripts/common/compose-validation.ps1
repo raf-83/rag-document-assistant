@@ -34,6 +34,7 @@ function Invoke-IsolatedComposeValidation {
         $startInfo.EnvironmentVariables["JWT_SECRET"] = "validation-placeholder-validation-placeholder"
         $startInfo.EnvironmentVariables["RABBITMQ_USER_DV"] = "validation-user"
         $startInfo.EnvironmentVariables["RABBITMQ_PASSWORD_DV"] = "validation-placeholder"
+        $startInfo.EnvironmentVariables["RABBITMQ_CLUSTER_COOKIE"] = "validation-cookie"
 
         $startInfo.EnvironmentVariables["CONFIG_DIR"] = [System.IO.Path]::GetTempPath()
         $startInfo.EnvironmentVariables["STORAGE_DIR"] = [System.IO.Path]::GetTempPath()
