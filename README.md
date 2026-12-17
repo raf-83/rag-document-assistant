@@ -92,7 +92,7 @@ cd rag-document-assistant
 cp .env.example .env
 ```
 
-Set non-placeholder values in `.env`, create the external configuration and storage directories referenced by `CONFIG_DIR` and `STORAGE_DIR`, and add the documented `application-local.yaml` to the configuration directory. Then start the stack:
+Set non-placeholder values in `.env`, create the external configuration and storage directories referenced by `CONFIG_DIR` and `STORAGE_DIR`, and add the documented `application-local.yaml` to the configuration directory. Complete the [RabbitMQ certificate setup and provisioning](docs/local-development.md#local-rabbitmq) before starting the stack.
 
 ```bash
 docker compose up --build
