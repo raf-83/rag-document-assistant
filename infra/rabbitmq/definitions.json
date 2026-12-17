@@ -1,0 +1,79 @@
+
+{
+  "vhosts": [
+    {
+      "name": "docvault-dev"
+    }
+  ],
+  "exchanges": [
+    {
+      "name": "documents.processing.commands",
+      "vhost": "docvault-dev",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
+      "name": "documents.processing.events",
+      "vhost": "docvault-dev",
+      "type": "direct",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    }
+  ],
+  "queues": [
+    {
+      "name": "documents.processing.jobs",
+      "vhost": "docvault-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "quorum"
+      }
+    },
+    {
+      "name": "documents.processing.history",
+      "vhost": "docvault-dev",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-queue-type": "stream",
+        "x-initial-cluster-size": 3
+      }
+    }
+  ],
+  "bindings": [
+    {
+      "source": "documents.processing.commands",
+      "vhost": "docvault-dev",
+      "destination": "documents.processing.jobs",
+      "destination_type": "queue",
+      "routing_key": "document.process",
+      "arguments": {}
+    },
+    {
+      "source": "documents.processing.events",
+      "vhost": "docvault-dev",
+      "destination": "documents.processing.history",
+      "destination_type": "queue",
+      "routing_key": "document.event",
+      "arguments": {}
+    }
+  ],
+  "policies": [
+    {
+      "vhost": "docvault-dev",
+      "name": "document-history-retention",
+      "pattern": "^documents[.]processing[.]history$",
+      "apply-to": "streams",
+      "definition": {
+        "max-age": "30D"
+      },
+      "priority": 0
+    }
+  ]
+}

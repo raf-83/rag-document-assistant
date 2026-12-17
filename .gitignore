@@ -47,3 +47,6 @@ temp/
 # Kubernetes local secrets
 infra/k8s/backend-secret.env
 infra/k8s/postgres-secret.env
+
+# Local RabbitMQ TLS certificates and private keys
+/infra/rabbitmq/tls/

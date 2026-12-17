@@ -26,11 +26,13 @@ services:
 
     ports:
       - "127.0.0.1:5672:5672"
-      - "127.0.0.1:15672:15672"
+      - "127.0.0.1:15672:15671"
 
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
       - ./infra/rabbitmq/cluster.conf:/etc/rabbitmq/conf.d/20-cluster.conf:ro
+      - ./infra/rabbitmq/management-tls.conf:/etc/rabbitmq/conf.d/30-management-tls.conf:ro
+      - ./infra/rabbitmq/tls/server:/etc/rabbitmq/tls:ro
 
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
@@ -52,11 +54,13 @@ services:
 
     ports:
       - "127.0.0.1:5673:5672"
-      - "127.0.0.1:15673:15672"
+      - "127.0.0.1:15673:15671"
 
     volumes:
       - rabbitmq2_data:/var/lib/rabbitmq
       - ./infra/rabbitmq/cluster.conf:/etc/rabbitmq/conf.d/20-cluster.conf:ro
+      - ./infra/rabbitmq/management-tls.conf:/etc/rabbitmq/conf.d/30-management-tls.conf:ro
+      - ./infra/rabbitmq/tls/server:/etc/rabbitmq/tls:ro
 
     healthcheck:
       test: [ "CMD", "rabbitmq-diagnostics", "-q", "check_running" ]
@@ -78,11 +82,13 @@ services:
 
     ports:
       - "127.0.0.1:5674:5672"
-      - "127.0.0.1:15674:15672"
+      - "127.0.0.1:15674:15671"
 
     volumes:
       - rabbitmq3_data:/var/lib/rabbitmq
       - ./infra/rabbitmq/cluster.conf:/etc/rabbitmq/conf.d/20-cluster.conf:ro
+      - ./infra/rabbitmq/management-tls.conf:/etc/rabbitmq/conf.d/30-management-tls.conf:ro
+      - ./infra/rabbitmq/tls/server:/etc/rabbitmq/tls:ro
 
     healthcheck:
       test: [ "CMD", "rabbitmq-diagnostics", "-q", "check_running" ]

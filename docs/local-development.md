@@ -51,6 +51,10 @@ STORAGE_DIR=<absolute-path-to-an-external-document-storage-directory>
 RABBITMQ_USER_DV=<rabbitmq-username>
 RABBITMQ_PASSWORD_DV=<strong-rabbitmq-password>
 RABBITMQ_CLUSTER_COOKIE=<random-cluster-cookie>
+RABBITMQ_BACKEND_USER=docvault-backend
+RABBITMQ_BACKEND_PASSWORD=<unique-backend-password>
+RABBITMQ_WORKER_USER=docvault-worker
+RABBITMQ_WORKER_PASSWORD=<unique-worker-password>
 ```
 
 `JWT_SECRET` must decode from Base64. One way to generate 32 random bytes is:
@@ -210,7 +214,7 @@ npm run build
 
 ## Full stack with Docker Compose
 
-With `.env`, `application-local.yaml`, and both external directories prepared:
+Complete [local RabbitMQ setup](#local-rabbitmq) including certificates and provisioning first. With `.env`, `application-local.yaml`, and both external directories prepared:
 
 ```bash
 docker compose config --quiet
@@ -381,80 +385,135 @@ All published ports are bound to the host loopback interface.
 Peer discovery is configured in:
 `infra/rabbitmq/cluster.conf`.
 
+### Topology and access
+
+The three brokers share vhost `docvault-dev`. Each durable direct exchange
+routes by exact key to a durable resource with one replica on each node.
+
+| Exchange | Routing key | Destination | Type |
+| --- | --- | --- | --- |
+| `documents.processing.commands` | `document.process` | `documents.processing.jobs` | Quorum Queue |
+| `documents.processing.events` | `document.event` | `documents.processing.history` | Stream |
+
+The worker acknowledges jobs after processing. Stream readers can replay
+events after ACK by selecting an offset. Policy `document-history-retention`
+sets `max-age` to `30D` on the history stream only. Retention operates on
+segments, so expiry is not a precise per-message deadline.
+
+- The bootstrap administrator manages the cluster and provisions the vhost.
+- `docvault-backend` can only publish to the commands exchange.
+- `docvault-worker` can consume jobs and publish to the events exchange.
+- Neither application account has management tags, configure permissions or
+  history read access. Clients must use the provisioned resources.
+
+Keep document content, credentials and secrets out of messages. Use identifiers
+and processing metadata. The broker does not validate payload content.
+
 ### Environment variables
-The default username and password initialize a new broker
-database. Changing these variables does not update
-existing user credentials.
 
-Configure the following variables in the local `.env` file:
+Use the RabbitMQ entries in the root `.env` shown above. Choose three distinct
+usernames and independent passwords. Preserve the shared random Erlang cookie
+across restarts. The default credentials initialize a new broker database.
+Editing them later does not change the stored administrator password.
+Provisioning reads the resolved Compose environment and updates the two
+application accounts, including their passwords. Reserve these names for
+DocVault because users are cluster-wide. Avoid printing the resolved environment.
 
-```dotenv
-RABBITMQ_USER_DV=
-RABBITMQ_PASSWORD_DV=
-RABBITMQ_CLUSTER_COOKIE=
+### Management TLS
+
+Before first startup, use OpenSSL and PowerShell from the repository root.
+Skip generation for an existing installation. Keep the CA key private and
+restrict local file access. Only the server directory is mounted read-only
+into each broker. All generated files belong under the ignored `tls/` directory.
+
+```powershell
+Push-Location infra/rabbitmq
+try {
+    if (Test-Path tls) { throw 'Inspect existing TLS material before continuing.' }
+    New-Item -ItemType Directory -Path tls/ca,tls/server
+    openssl req -new -x509 -newkey rsa:3072 -days 3650 -sha256 -config ca.cnf -keyout tls/ca/ca.key -out tls/ca/ca.crt
+    openssl req -new -newkey rsa:3072 -nodes -config server.cnf -keyout tls/server/server.key -out tls/server/server.csr
+    openssl x509 -req -in tls/server/server.csr -CA tls/ca/ca.crt -CAkey tls/ca/ca.key -CAcreateserial -days 365 -sha256 -extfile server.cnf -extensions server_cert -out tls/server/server.crt
+    Copy-Item tls/ca/ca.crt tls/server/ca.crt
+    openssl verify -CAfile tls/ca/ca.crt -verify_ip 127.0.0.1 tls/server/server.crt
+    openssl x509 -in tls/ca/ca.crt -outform DER -out tls/ca/ca.cer
+} finally {
+    Pop-Location
+}
 ```
 
-All three nodes must use the same Erlang Cookie.
-For a new installation, generate a random cookie.
-For an existing installation, preserve the original cookie.
+Choose a passphrase when OpenSSL prompts for the CA key. Stop on any error.
+Expect `server.crt: OK`. On Windows, trust only the CA you just created.
+This grants it authority to sign certificates trusted by your current user.
+Remove it from that trust store when retiring the environment.
 
-Never commit real credentials or secrets.
+```powershell
+Import-Certificate -FilePath infra/rabbitmq/tls/ca/ca.cer -CertStoreLocation Cert:\CurrentUser\Root
+```
 
-### Initial startup
-Use sequential startup only for initial cluster setup.
-For an existing cluster, follow the cluster restart procedure.
+On other systems install the public CA in the trust store used by PowerShell
+and your browser. The Management UI and API use TLS 1.2 or 1.3 on container
+port 15671. Open https://127.0.0.1:15672, https://127.0.0.1:15673 or
+https://127.0.0.1:15674. AMQP on 5672–5674 and inter-node traffic remain
+unencrypted. Use this setup only on a trusted local machine and Docker network.
+
+### First startup and provisioning
 
 ```powershell
 docker compose config --quiet
 docker compose up -d --wait rabbitmq
 docker compose up -d --wait rabbitmq2
 docker compose up -d --wait rabbitmq3
-```
-
-### Cluster status
-
-```powershell
 docker compose exec rabbitmq rabbitmqctl cluster_status
+./infra/rabbitmq/provision.ps1
 ```
 
-All three nodes should be running without alarms
-or network partitions.
+Expect three running nodes without alarms or partitions. The script checks
+`GET /api/nodes` over HTTPS before importing `infra/rabbitmq/definitions.json`
+and setting permissions. Repeat the last command to reapply the same topology.
+Import does not purge messages or remove obsolete resources. Use
+`-CheckOnly` to check credentials and running nodes without writing.
 
-### Management UI
+### Rolling restart
 
-- http://localhost:15672
-- http://localhost:15673
-- http://localhost:15674
-
-### Cluster restart
+Start with all replicas online. Recreate one broker at a time for Compose
+changes. Use `docker compose restart rabbitmq` instead for a simple restart.
 
 ```powershell
-docker compose stop rabbitmq rabbitmq2 rabbitmq3
-docker compose up -d --wait rabbitmq rabbitmq2 rabbitmq3
+docker compose up -d --no-deps --force-recreate --wait rabbitmq
+docker compose exec rabbitmq rabbitmqctl cluster_status
+docker compose exec rabbitmq rabbitmqctl list_queues -p docvault-dev name type members online policy
 ```
 
-Persistent volumes preserve broker data.
+Wait until all three nodes are running, alarms and partitions are clear and
+both resources show three online members. Repeat for `rabbitmq2` and then
+`rabbitmq3`, changing the service in the first command. Keep named volumes.
+Three replicas tolerate one broker failure. All nodes share one physical host.
 
-Do not use `docker compose down --volumes`
-unless intentional data deletion is required.
+### Verification and troubleshooting
 
-### Verified scenarios
+```powershell
+./scripts/tests/compose-validation-regression.ps1
+./scripts/tests/rabbitmq-topology.ps1
+```
 
-- Three-node Quorum Queue replication.
-- Three-node Stream replication.
-- Automatic leader and writer failover.
-- Message publishing during single-node failure.
-- Replica synchronization after node recovery.
-- Repeated Stream consumption after ACK.
-- Message persistence after cluster restart.
+Compose regression uses placeholders and expects two invalid configurations
+to fail. The topology test needs a provisioned cluster, Docker and network
+access for the disposable Python image and Pika. It reads development
+bindings, replica state, retention and permissions. It provisions an isolated
+`adv17-<uuid>` vhost with equivalent roles, publishes synthetic messages,
+reapplies provisioning, checks consumption, ACK and replay with a dedicated
+reader, then removes only its test vhost and users. Expected denials report
+`PASS: denied` for AMQP 403. Any unexpected result fails the script.
 
-### Limitations
-
-All three nodes run on the same physical host.
-
-The cluster tolerates a single-node failure for
-Quorum Queues and Streams with three replicas,
-but does not protect against physical host failure.
-
-Backend and worker integration, application topology
-and Stream retention policies are outside ADV-16.
+- For certificate errors check the CA trust store, expiry, SAN and mounted
+  filenames. Keep certificate validation enabled.
+- For HTTP 401 check the original administrator credentials and shell
+  overrides. For unexpected AMQP 403 check the vhost, role and exchange.
+- For missing replicas check the cookie, cluster status and broker health.
+  Wait for synchronization before restarting another node. Reimporting
+  definitions does not repair existing replica membership.
+- For declaration conflicts inspect the existing queue type and arguments
+  before planning a migration. Preserve messages and volumes.
+- After an interrupted test inspect the printed temporary vhost and its
+  matching backend, worker and reader accounts before cleanup.
